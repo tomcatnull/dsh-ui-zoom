@@ -64,6 +64,7 @@ cd dsh-ui-zoom
 - 在 `document.documentElement` 上应用 CSS zoom，并通知订阅者更新控件与宿主测量。
 - AppFrame 拖拽修复：仅对宿主 frame 的 `getBoundingClientRect()` 返回布局 px，并在右侧栏拖拽期间校正 pointer `clientX`。
 - 插件页修复：仅对插件页 bar、header part 与 `[data-measuring]` 副本的 `getBoundingClientRect()` 做条件化布局 px 校正，避免工具栏二次放大。
+- 右键菜单修复：在 capture 阶段把 `contextmenu` 的视觉 `clientX/clientY` 除以 zoom，并对 `[data-context-menu-trigger]` 的 rect 做布局 px 校正，使菜单锚点与鼠标或按钮位置一致。
 - dsh-rewind 弹层修复：观察 body 下 `.dsh-rewind-popover`，把视觉 anchor rect 转换回布局坐标，并只修正弹层的 `left/top`；style MutationObserver 在绘制前校正，ResizeObserver、resize、scroll 与 zoom 变化用于重新调度。
 - 所有新增 listener、observer、rAF 与 prototype 补丁都在 `ctx.effect` 中清理；zoom=1 时几何补丁保持恒等。
 
@@ -81,6 +82,10 @@ node --check client.js
 ```
 
 本地开发使用 CDP harness 做数值与点击回归；证据目录不随插件仓库发布，运行时也不依赖它们。
+
+## 更新日志
+
+版本历史与变更说明请见 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## GitHub
 

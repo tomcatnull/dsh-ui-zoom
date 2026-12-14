@@ -226,20 +226,36 @@ window.__ModuleLoader__.load({
           return Number.isFinite(z) && z > 0 ? z : 1;
         };
 
-        // ---- Zoom-aware repair for the plugin header's measurement pass ----
+        // ---- Zoom-aware repair for context-menu coordinates ----
+        // trigger.ts spends event.clientX/clientY as fixed CSS left/top. Native
+        // pointer coordinates are visual px under root zoom, so shadow only the
+        // two coordinates with layout px before React/host handlers see them.
+        const onContextMenu = event => {
+          const z = effectiveZoom();
+          if (z === 1) return;
+          Object.defineProperty(event, 'clientX', { value: event.clientX / z, configurable: true });
+          Object.defineProperty(event, 'clientY', { value: event.clientY / z, configurable: true });
+        };
+        window.addEventListener('contextmenu', onContextMenu, { capture: true });
+
+        // ---- Zoom-aware repair for measured host geometry ----
         // header-scroll.ts treats gBCR as CSS layout px. Under root zoom it is
         // visual px, so the toolbar is measured z times too wide and then painted
         // z times again. Correct only the elements that host code measures for
         // this header; the [data-measuring] branch also catches the synchronous
         // clone/header snapshot before a MutationObserver could ever see it.
+        // ContextMenuButton likewise spends its trigger rect as CSS left/top.
         const nativeElementRect = Element.prototype.getBoundingClientRect;
         const pluginMeasureRect = function () {
           const rect = nativeElementRect.call(this);
           if (!(this instanceof Element)) return rect;
-          const panel = this.closest('[data-plugin-panel]');
-          if (panel === null) return rect;
-          if (!this.matches('[data-plugin-bar], [data-plugin-header-part]') &&
-              this.closest('[data-measuring]') === null) return rect;
+          const contextTrigger = this.matches('[data-context-menu-trigger]');
+          if (!contextTrigger) {
+            const panel = this.closest('[data-plugin-panel]');
+            if (panel === null) return rect;
+            if (!this.matches('[data-plugin-bar], [data-plugin-header-part]') &&
+                this.closest('[data-measuring]') === null) return rect;
+          }
           const z = effectiveZoom();
           if (z === 1) return rect;
           return new DOMRect(rect.x / z, rect.y / z, rect.width / z, rect.height / z);
@@ -459,6 +475,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('wheel', onWheel, { capture: true });
           window.removeEventListener('mousedown', onMouseDown, { capture: true });
           window.removeEventListener('keydown', onKeyDown, { capture: true });
+          window.removeEventListener('contextmenu', onContextMenu, { capture: true });
           cancelAnimationFrame(framePoll);
           subscribers.delete(frameListener);
           subscribers.delete(pluginMeasureListener);
@@ -478,7 +495,7 @@ window.__ModuleLoader__.load({
           restorePluginNudge();
           unpatchPluginRects();
           applyFactor(1);
-        }, 'ui-zoom: restore scale, gestures, frame, plugin and popover geometry');
+        }, 'ui-zoom: restore scale, gestures, frame, plugin, popover and menu geometry');
       },
     };
   },
