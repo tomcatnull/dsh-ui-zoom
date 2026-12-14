@@ -120,6 +120,14 @@ window.__ModuleLoader__.load({
         '  .duz-step { flex-basis: 44px; width: 44px; }',
         '  .duz-reset { min-width: 48px; }',
         '}',
+        // SessionPanel's 1px dock probe is quantized to 0.984375 by Chromium
+        // under root zoom, failing the host's >=1 room test. Keep its width
+        // formula, but give a positive result 2px of headroom. The registered
+        // custom property is a length, so the multiplier is dimensionless.
+        '[data-session-panel-probe] {',
+        '  max-width: 2px !important;',
+        '  min-width: calc(var(--dsh-session-panel-reserve-room, 0px) * 2) !important;',
+        '}',
       ].join('\n');
       if (!style.isConnected) document.head.appendChild(style);
     }
