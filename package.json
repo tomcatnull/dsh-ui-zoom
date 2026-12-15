@@ -1,7 +1,6 @@
 {
-  "name": "dsh-ui-zoom",
-  "version": "1.1.2",
-  "private": true,
+  "name": "@tomcatnull/dsh-ui-zoom",
+  "version": "2.0.0",
   "type": "module",
   "description": "整体缩放 DSH 界面（CSS zoom，60%–180%，跨会话记忆）：Ctrl+滚轮缩放，Ctrl+中键点击或 Ctrl+0 复位；移动端可用 −/百分比/+ 触摸按钮缩放或复位。",
   "repository": {
@@ -12,18 +11,32 @@
   "bugs": {
     "url": "https://github.com/tomcatnull/dsh-ui-zoom/issues"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "index.js",
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js"
+    "./client": "./client.js",
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "client.js",
     "cordis.patch.yml",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "docs"
   ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "release:check": "node scripts/release-check.mjs",
+    "prepack": "npm run check"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

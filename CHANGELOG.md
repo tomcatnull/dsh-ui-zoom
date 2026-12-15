@@ -2,6 +2,18 @@
 
 本文件记录 `dsh-ui-zoom` 的版本变更。
 
+## [2.0.0] - 2026-12-15
+
+### 新增
+
+- 迁移为 scoped npm 包 `@tomcatnull/dsh-ui-zoom`，支持 npm 发布与 DSH 一键更新。
+- 增加 CI、release 校验与 GitHub Actions OIDC 自动发布流程。
+
+### 迁移
+
+- 从旧版 `dsh-ui-zoom` 移除后安装 `@tomcatnull/dsh-ui-zoom`；`localStorage` 键名保持不变，已有缩放设置继续保留。
+- 保留侧栏拖拽、插件页、Session Panel 探针、右键菜单、回退弹层与移动端修复。
+
 ## [1.1.2] - 2026-12-15
 
 ### 修复

@@ -28,7 +28,7 @@
  * that popover's fixed left/top, leaving its scale and content untouched.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-ui-zoom',
+  id: '@tomcatnull/dsh-ui-zoom',
   factory(require) {
     const React = require('react');
     const h = React.createElement;

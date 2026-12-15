@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Check package
+        run: npm run check
+
+      - name: Check release tag and changelog
+        run: npm run release:check
+
+      - name: Verify package contents
+        run: npm pack --dry-run
+
+      - name: Check whether version is already published
+        id: published
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          PACKAGE_NAME="$(node -p "require('./package.json').name")"
+          if npm view "$PACKAGE_NAME@$VERSION" version --json >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$PACKAGE_NAME@$VERSION already exists; skipping publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "$PACKAGE_NAME@$VERSION was not found; publish is required."
+          fi
+
+      - name: Publish with OIDC provenance
+        if: steps.published.outputs.exists != 'true'
+        run: npm publish --provenance --access public

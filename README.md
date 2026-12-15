@@ -21,35 +21,45 @@
 - 移动端行为针对 coarse pointer 与窄屏布局验证；真机触摸体验仍建议在目标设备上复核。
 - 未声明或验证其它 DSH 版本。
 
-## 安装
+## 安装与更新
 
-### 方式一：Git clone + 插件管理器
+### 方式一：DSH 插件管理器（推荐）
+
+在 DSH 插件管理器中安装 `@tomcatnull/dsh-ui-zoom`，后续可直接在插件页更新。
+
+### 方式二：npm
 
 ```bash
-git clone https://github.com/tomcatnull/dsh-ui-zoom.git
-cd dsh-ui-zoom
+npm install -g @tomcatnull/dsh-ui-zoom@latest
+npm update -g @tomcatnull/dsh-ui-zoom
 ```
 
-在 DSH 的插件管理器中选择“添加插件”，然后选择上面的本地 `dsh-ui-zoom` 目录完成安装。
+### 方式三：profile 依赖（高级）
 
-### 方式二：profile 依赖（高级）
-
-也可以把仓库加入目标 profile 的 `package.json`。下面示例使用 `link:` 指向本地 checkout；若使用复制安装，可改为 `file:` 依赖。请合并到现有 `dependencies` 与 `dsh.profile.bundles`，不要覆盖其它配置：
+也可以把包加入目标 profile 的 `package.json`。下面示例使用 `link:` 指向本地 checkout；若使用复制安装，可改为 `file:` 依赖。请合并到现有 `dependencies` 与 `dsh.profile.bundles`，不要覆盖其它配置：
 
 ```json
 {
   "dependencies": {
-    "dsh-ui-zoom": "link:/absolute/path/to/dsh-ui-zoom"
+    "@tomcatnull/dsh-ui-zoom": "link:/absolute/path/to/dsh-ui-zoom"
   },
   "dsh": {
     "profile": {
-      "bundles": ["dsh-ui-zoom"]
+      "bundles": ["@tomcatnull/dsh-ui-zoom"]
     }
   }
 }
 ```
 
 保存后按 DSH 的 profile 重载流程重新加载配置。日常使用推荐优先通过插件管理器安装，以免手工编辑 profile 时遗漏已有字段。
+
+## 从旧版迁移
+
+1. 在 DSH 插件管理器中移除旧版 `dsh-ui-zoom`。
+2. 安装 scoped 包 `@tomcatnull/dsh-ui-zoom`。
+3. 重新加载插件或会话。
+
+`localStorage` 键名 `dsh-ui-zoom:v1` 保持不变，已有缩放比例会继续使用。
 
 ## 使用说明
 
