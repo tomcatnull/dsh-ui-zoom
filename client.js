@@ -26,6 +26,12 @@
  * dsh-rewind's popover has the same mismatch in its anchor/clamp math. A scoped
  * observer converts its visual anchor rect back to layout px and rewrites only
  * that popover's fixed left/top, leaving its scale and content untouched.
+ *
+ * The sidebar's wheel hand-off has a related end-detection problem: Chromium
+ * quantizes scrollTop under root zoom, so scrollHeight-clientHeight-scrollTop
+ * can remain >= 1 even at the physical end (1.75px at 80%). The host then keeps
+ * the nested session list clipped and declines the native hand-off. A scoped
+ * 2px end tolerance restores wheel/touch scrolling only for that sidebar list.
  */
 window.__ModuleLoader__.load({
   id: '@tomcatnull/dsh-ui-zoom',
@@ -66,8 +72,13 @@ window.__ModuleLoader__.load({
     /** Apply one factor to the document root. */
     function applyFactor(value) {
       const root = document.documentElement;
-      if (value === 1) root.style.removeProperty('zoom');
-      else root.style.zoom = String(value);
+      if (value === 1) {
+        root.style.removeProperty('zoom');
+        root.removeAttribute('data-duz-zoom');
+      } else {
+        root.style.zoom = String(value);
+        root.setAttribute('data-duz-zoom', String(value));
+      }
     }
 
     let factor = readFactor();
@@ -127,6 +138,12 @@ window.__ModuleLoader__.load({
         '[data-session-panel-probe] {',
         '  max-width: 2px !important;',
         '  min-width: calc(var(--dsh-session-panel-reserve-room, 0px) * 2) !important;',
+        '}',
+        // Only while the sidebar viewport is physically at its end: the host's
+        // scroll-state query can still report `scrollable: bottom` because its
+        // <1px test does not tolerate Chromium's zoom-quantized scrollTop.
+        'html[data-duz-zoom] [data-sidebar-scrollport][data-duz-sidebar-at-end] [data-sidebar-list-area] {',
+        '  overflow-y: auto !important;',
         '}',
       ].join('\n');
       if (!style.isConnected) document.head.appendChild(style);
@@ -233,6 +250,97 @@ window.__ModuleLoader__.load({
           const z = Number(getComputedStyle(document.documentElement).zoom);
           return Number.isFinite(z) && z > 0 ? z : 1;
         };
+
+        // ---- Zoom-aware repair for the sidebar scroll hand-off ----
+        // ui-sidebar/scroll-handoff.ts treats a remaining distance <1px as the
+        // end. Under root zoom Chromium may stop at a quantized scrollTop that
+        // leaves 1-2 layout px reported (1.75px at 80%), so the host both keeps
+        // listArea overflow hidden and skips its native hand-off. Correct only
+        // this ambiguous end band; every other gesture stays with the host.
+        const SIDEBAR_SCROLLPORT_SELECTOR = '[data-sidebar-scrollport]';
+        const SIDEBAR_LIST_SELECTOR = '[data-sidebar-list-area]';
+        const SIDEBAR_END_ATTRIBUTE = 'data-duz-sidebar-at-end';
+        const SIDEBAR_END_TOLERANCE_PX = 2;
+        let observedSidebarViewport = null;
+        let observedSidebarList = null;
+
+        const sidebarAtEnd = viewport => {
+          if (effectiveZoom() === 1) return false;
+          const remaining = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+          return Number.isFinite(remaining) && remaining <= SIDEBAR_END_TOLERANCE_PX;
+        };
+        const syncSidebarEndState = () => {
+          const viewport = document.querySelector(SIDEBAR_SCROLLPORT_SELECTOR);
+          const list = viewport instanceof HTMLElement
+            ? viewport.querySelector(SIDEBAR_LIST_SELECTOR)
+            : null;
+          if (viewport !== observedSidebarViewport || list !== observedSidebarList) {
+            sidebarResizeObserver.disconnect();
+            if (observedSidebarViewport instanceof HTMLElement && observedSidebarViewport !== viewport) {
+              observedSidebarViewport.removeAttribute(SIDEBAR_END_ATTRIBUTE);
+            }
+            observedSidebarViewport = viewport;
+            observedSidebarList = list;
+            if (viewport instanceof HTMLElement) sidebarResizeObserver.observe(viewport);
+            if (list instanceof HTMLElement) sidebarResizeObserver.observe(list);
+          }
+          if (!(viewport instanceof HTMLElement)) return;
+          if (sidebarAtEnd(viewport)) viewport.setAttribute(SIDEBAR_END_ATTRIBUTE, '');
+          else viewport.removeAttribute(SIDEBAR_END_ATTRIBUTE);
+        };
+        const sidebarResizeObserver = new ResizeObserver(syncSidebarEndState);
+        const sidebarMarkerObserver = new MutationObserver(syncSidebarEndState);
+        sidebarMarkerObserver.observe(document.documentElement, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['data-sidebar-scrollport'],
+        });
+
+        /** Scroll one element and return the distance it actually accepted. */
+        const scrollSidebarBy = (element, delta) => {
+          const before = element.scrollTop;
+          element.scrollTop = before + delta;
+          return element.scrollTop - before;
+        };
+        /** Finish a wheel gesture that the host's <1px end test misclassifies. */
+        const onSidebarWheel = event => {
+          if (event.defaultPrevented || event.ctrlKey || !event.cancelable) return;
+          if (!(event.target instanceof Element)) return;
+          const viewport = event.target.closest(SIDEBAR_SCROLLPORT_SELECTOR);
+          if (!(viewport instanceof HTMLElement)) return;
+          const list = viewport.querySelector(SIDEBAR_LIST_SELECTOR);
+          if (!(list instanceof HTMLElement)) return;
+          if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+          let delta = event.deltaY;
+          if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
+          else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= viewport.clientHeight;
+          if (!Number.isFinite(delta) || delta === 0) return;
+          const remaining = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+          // Below 1px the host already hands off correctly. Above 2px it is not
+          // at the end. Only the quantization gap needs plugin-owned scrolling.
+          if (remaining < 1 || remaining > SIDEBAR_END_TOLERANCE_PX) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (delta > 0) {
+            const moved = scrollSidebarBy(viewport, delta);
+            if (moved < delta) scrollSidebarBy(list, delta - moved);
+          } else {
+            const moved = scrollSidebarBy(list, delta);
+            if (moved > delta) scrollSidebarBy(viewport, delta - moved);
+          }
+          syncSidebarEndState();
+        };
+        const onSidebarGeometryChange = () => { syncSidebarEndState(); };
+        const onSidebarScroll = event => {
+          if (event.target instanceof Element && event.target.closest(SIDEBAR_SCROLLPORT_SELECTOR) !== null) {
+            syncSidebarEndState();
+          }
+        };
+        window.addEventListener('wheel', onSidebarWheel, { passive: false, capture: true });
+        window.addEventListener('resize', onSidebarGeometryChange);
+        window.addEventListener('scroll', onSidebarScroll, true);
+        subscribers.add(onSidebarGeometryChange);
+        syncSidebarEndState();
 
         // ---- Zoom-aware repair for context-menu coordinates ----
         // trigger.ts spends event.clientX/clientY as fixed CSS left/top. Native
@@ -372,7 +480,10 @@ window.__ModuleLoader__.load({
         const syncPopover = () => {
           attachPopover(document.body.querySelector(POPOVER_SELECTOR));
         };
-        const popoverBodyObserver = new MutationObserver(syncPopover);
+        const popoverBodyObserver = new MutationObserver(() => {
+          syncPopover();
+          syncSidebarEndState();
+        });
         popoverBodyObserver.observe(document.body, { childList: true });
         window.addEventListener('resize', schedulePopoverCorrection);
         window.addEventListener('scroll', schedulePopoverCorrection, true);
@@ -484,6 +595,17 @@ window.__ModuleLoader__.load({
           window.removeEventListener('mousedown', onMouseDown, { capture: true });
           window.removeEventListener('keydown', onKeyDown, { capture: true });
           window.removeEventListener('contextmenu', onContextMenu, { capture: true });
+          window.removeEventListener('wheel', onSidebarWheel, { capture: true });
+          window.removeEventListener('resize', onSidebarGeometryChange);
+          window.removeEventListener('scroll', onSidebarScroll, true);
+          subscribers.delete(onSidebarGeometryChange);
+          sidebarMarkerObserver.disconnect();
+          sidebarResizeObserver.disconnect();
+          if (observedSidebarViewport instanceof HTMLElement) {
+            observedSidebarViewport.removeAttribute(SIDEBAR_END_ATTRIBUTE);
+          }
+          observedSidebarViewport = null;
+          observedSidebarList = null;
           cancelAnimationFrame(framePoll);
           subscribers.delete(frameListener);
           subscribers.delete(pluginMeasureListener);
@@ -503,7 +625,7 @@ window.__ModuleLoader__.load({
           restorePluginNudge();
           unpatchPluginRects();
           applyFactor(1);
-        }, 'ui-zoom: restore scale, gestures, frame, plugin, popover and menu geometry');
+        }, 'ui-zoom: restore scale, gestures, sidebar scroll, frame, plugin, popover and menu geometry');
       },
     };
   },

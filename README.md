@@ -74,6 +74,7 @@ dsh plugin --profile web update @tomcatnull/dsh-ui-zoom@latest
 
 - 在 `document.documentElement` 上应用 CSS zoom，并通知订阅者更新控件与宿主测量。
 - AppFrame 拖拽修复：仅对宿主 frame 的 `getBoundingClientRect()` 返回布局 px，并在右侧栏拖拽期间校正 pointer `clientX`。
+- 侧栏滚动交接修复：在非 100% zoom 下，对侧栏滚动视口末尾的 1–2px 量化误差使用 2px 容差，并以 at-end scoped CSS/wheel 接管恢复会话列表滚动；其它区域仍由宿主处理。
 - 插件页修复：仅对插件页 bar、header part 与 `[data-measuring]` 副本的 `getBoundingClientRect()` 做条件化布局 px 校正，避免工具栏二次放大。
 - Session Panel 探针修复：通过 scoped CSS 为 `[data-session-panel-probe]` 增加 0/2px 边界约束，避免 root zoom 下 1px 探针被子像素化为 0.984375 而误判空间不足。
 - 右键菜单修复：在 capture 阶段把 `contextmenu` 的视觉 `clientX/clientY` 除以 zoom，并对 `[data-context-menu-trigger]` 的 rect 做布局 px 校正，使菜单锚点与鼠标或按钮位置一致。
