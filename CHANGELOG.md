@@ -2,6 +2,14 @@
 
 本文件记录 `dsh-ui-zoom` 的版本变更。
 
+## [2.0.8] - 2026-12-24
+
+### 修复
+
+- 修复 GitHub Release 未随 tag 自动创建的问题；发布工作流新增 `contents: write` 与幂等的 GitHub Release 创建/更新步骤。
+- GitHub Release 说明从 CHANGELOG 当前版本段落提取，保持中文。
+- 保留 DSH 0.4 系列兼容性与既有缩放修复。
+
 ## [2.0.7] - 2026-12-24
 
 ### 修复

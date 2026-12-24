@@ -47,6 +47,7 @@
    git push origin vX.Y.Z
    ```
 7. GitHub Actions 会再次校验版本、标签和 CHANGELOG。若该 npm 版本已存在则跳过发布，否则通过 OIDC 发布。
+8. npm 发布完成后，工作流使用 `contents: write` 权限和 `GH_TOKEN` 调用 GitHub CLI：Release 不存在时创建，已存在时更新，并设为 Latest。说明从 CHANGELOG 当前版本段落提取，确保内容为中文。
 
 ## 安全说明
 

@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 jobs:
@@ -54,3 +54,28 @@ jobs:
       - name: Publish with OIDC provenance
         if: steps.published.outputs.exists != 'true'
         run: npm publish --provenance --access public
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="$(node -p "require('./package.json').version")"
+          NOTES_FILE="${RUNNER_TEMP}/release-notes-${VERSION}.md"
+          node --input-type=module - "$VERSION" "$NOTES_FILE" <<'NODE'
+          import fs from 'node:fs';
+          const [version, output] = process.argv.slice(2);
+          const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
+          const heading = `## [${version}]`;
+          const start = changelog.indexOf(heading);
+          if (start < 0) throw new Error(`Missing changelog section ${heading}`);
+          const next = changelog.indexOf('\n## [', start + heading.length);
+          const section = changelog.slice(start, next < 0 ? undefined : next).trim();
+          fs.writeFileSync(output, `${section}\n`, 'utf8');
+          NODE
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "dsh-ui-zoom $TAG" --notes-file "$NOTES_FILE" --latest
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "dsh-ui-zoom $TAG" --notes-file "$NOTES_FILE" --latest
+          fi
+          rm -f "$NOTES_FILE"
