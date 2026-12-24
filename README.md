@@ -16,8 +16,8 @@
 
 ## 适配版本
 
-- `engines.dsh`：`>=0.3.0-rc.1 <0.4.0-0`。
-- 实测 DSH **0.3.0-rc.1**；当前开发环境为 **0.3.0-rc.2**。
+- `engines.dsh`：`>=0.3.0-rc.1 <0.5.0-0`。
+- 适配 DSH 0.3.x 与 0.4.x；已验证 DSH **0.3.0-rc.1**，当前开发环境为 **0.4.0-alpha.1**。
 - 适用于 DSH Web / Desktop 的浏览器客户端。
 - 移动端行为针对 coarse pointer 与窄屏布局验证；真机触摸体验仍建议在目标设备上复核。
 - 升级到新版本仍需回归验证。
@@ -85,7 +85,7 @@ dsh plugin --profile web update @tomcatnull/dsh-ui-zoom@latest
 
 - 依赖宿主现有标记与结构，例如 `data-shell-overlay`、`data-side`、`data-plugin-*`，以及 dsh-rewind 的 `.dsh-rewind-popover` / `.dsh-rewind-action[aria-expanded="true"]`。宿主改版后可能需要同步调整。
 - 宿主 FloatLayer 中同类的视觉坐标 / 布局坐标混用问题不在本插件修复范围内。
-- 已验证 DSH 0.3.0-rc.1，当前开发环境为 0.3.0-rc.2；升级到新版本后仍应重新检查插件页、侧栏拖拽和回退弹层。
+- 已验证 DSH 0.3.0-rc.1，当前开发环境为 0.4.0-alpha.1；升级到新版本后仍应重新检查插件页、侧栏拖拽和回退弹层。
 - 已有合法缩放记录优先于首次运行策略，因此移动端老用户不会自动从 110% 降回 100%，可手动点击百分比复位。
 
 ## 开发验证

@@ -1,6 +1,6 @@
 {
   "name": "@tomcatnull/dsh-ui-zoom",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "type": "module",
   "description": "整体缩放 DSH 界面（CSS zoom，60%–180%，跨会话记忆）：Ctrl+滚轮缩放，Ctrl+中键点击或 Ctrl+0 复位；移动端可用 −/百分比/+ 触摸按钮缩放或复位。",
   "repository": {
@@ -30,7 +30,7 @@
   ],
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.1 <0.5.0-0"
   },
   "scripts": {
     "check": "node scripts/check.mjs",
