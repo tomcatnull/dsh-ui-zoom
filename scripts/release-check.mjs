@@ -36,8 +36,16 @@ try {
 } catch (error) {
   fail(`cannot read CHANGELOG.md: ${error.message}`);
 }
-if (!changelog.includes(`## [${pkg.version}]`)) {
+const heading = `## [${pkg.version}]`;
+const start = changelog.indexOf(heading);
+if (start < 0) {
   fail(`CHANGELOG.md is missing the ${pkg.version} entry`);
+}
+const next = changelog.indexOf('\n## [', start + heading.length);
+const section = changelog.slice(start, next < 0 ? undefined : next);
+const versionMatch = section.match(/适配\s*DSH\s*版本[：:]\s*`?([0-9][0-9A-Za-z.+-]*)`?/);
+if (!versionMatch) {
+  fail(`CHANGELOG.md 的 ${pkg.version} 条目缺少“适配 DSH 版本：<精确版本>”`);
 }
 
 console.log(`[release:check] ${pkg.name}@${pkg.version} matches ${tag}: OK`);
